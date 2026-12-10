@@ -2,7 +2,7 @@
 
 公司内部的吃饭推荐站。外卖、到店吃、部门聚餐都能用，每家店和每条评价都来自真正吃过的同事。AI 读取站内数据，帮你挑店、给饭局出主意。
 
-远端：待补
+远端：[TreyDong/fandazi](https://github.com/TreyDong/fandazi)
 
 ## 功能
 
