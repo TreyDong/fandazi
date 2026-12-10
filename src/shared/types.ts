@@ -27,6 +27,7 @@ export type Place = {
   tags: string[]
   groupMax: number | null
   note: string | null
+  cover: string | null
   createdAt: number
   stats: PlaceStats
   trust: number
@@ -47,7 +48,7 @@ export type Review = {
   user: User
 }
 
-export type FeedItem = Review & { place: Pick<Place, 'id' | 'name' | 'cuisine' | 'kinds'> }
+export type FeedItem = Review & { place: Pick<Place, 'id' | 'name' | 'cuisine' | 'kinds' | 'cover'> }
 
 export type Pick_ = { place: Place; reasons: string[]; line?: string }
 

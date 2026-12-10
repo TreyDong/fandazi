@@ -50,8 +50,8 @@ export function seedIfEmpty() {
     people.forEach(([name, dept], i) => run('insert or ignore into users(id, name, dept, created_at) values (?,?,?,?)', `demo:${i}`, name, dept, t0 - 30 * DAY))
     for (const p of places) {
       const pid = Number(run(
-        'insert into places(name, kinds, cuisine, area, distance, price, platform, tags, group_max, note, created_by, created_at) values (?,?,?,?,?,?,?,?,?,?,?,?)',
-        p.name, JSON.stringify(p.kinds), p.cuisine, p.area, p.distance, p.price, p.platform, JSON.stringify(p.tags), p.groupMax ?? null, p.note ?? null, `demo:${p.reviews[0][0]}`, t0 - 25 * DAY,
+        'insert into places(name, kinds, cuisine, area, distance, price, platform, tags, group_max, note, cover, created_by, created_at) values (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        p.name, JSON.stringify(p.kinds), p.cuisine, p.area, p.distance, p.price, p.platform, JSON.stringify(p.tags), p.groupMax ?? null, p.note ?? null, `/seed-covers/${places.indexOf(p) + 1}.webp`, `demo:${p.reviews[0][0]}`, t0 - 25 * DAY,
       ).lastInsertRowid)
       for (const [u, verdict, dishes, content, scene] of p.reviews)
         run('insert into reviews(place_id, user_id, verdict, dishes, price, scene, content, created_at) values (?,?,?,?,?,?,?,?)',

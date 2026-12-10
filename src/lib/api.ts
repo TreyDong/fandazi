@@ -77,3 +77,10 @@ export async function* sse(path: string, body: unknown, signal: AbortSignal) {
     }
   }
 }
+
+export async function uploadCover(placeId: number, file: File) {
+  const res = await fetch(`/api/places/${placeId}/cover`, { method: 'POST', body: file, headers: { 'content-type': file.type }, credentials: 'include' })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error ?? `上传失败（${res.status}）`)
+  return data.cover as string
+}

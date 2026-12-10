@@ -1,63 +1,70 @@
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'wouter'
-import { Plus, Search } from 'lucide-react'
+import { LayoutGrid, Plus, Search } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Chip, Notice } from '@/components/bits'
+import { Chip, KIND_ICON, Notice, PageTitle, Segmented, Skeleton } from '@/components/bits'
 import { PlaceCard } from '@/components/cards'
 import { useApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { Place } from '@/shared/types'
 import { KINDS, TAGS, type Kind } from '@/shared/vocab'
 
-const SORTS = { trust: '口碑', hot: '本周热度', cheap: '便宜', new: '新加入' }
+const SORTS = { trust: '口碑最好', hot: '本周最火', cheap: '最便宜', new: '新加入' }
 
 export default function Places() {
   const [q, setQ] = useState('')
-  const [kind, setKind] = useState<Kind | ''>('')
+  const [kind, setKind] = useState<Kind | 'all'>('all')
   const [tag, setTag] = useState('')
   const [sort, setSort] = useState<keyof typeof SORTS>('trust')
   const dq = useDeferredValue(q)
-  const qs = new URLSearchParams({ sort, ...(dq && { q: dq }), ...(kind && { kind }), ...(tag && { tag }) })
+  const qs = new URLSearchParams({ sort, ...(dq && { q: dq }), ...(kind !== 'all' && { kind }), ...(tag && { tag }) })
   const { data, error, loading } = useApi<{ places: Place[] }>(`/places?${qs}`)
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">店铺</h1>
-          <p className="text-sm text-muted-foreground">每家都是同事加的，评价也都是同事写的。</p>
-        </div>
-        <Link href="/places/new" className={cn(buttonVariants())}><Plus data-icon="inline-start" aria-hidden />加一家店</Link>
-      </div>
+    <div className="space-y-8">
+      <PageTitle
+        title="店铺"
+        sub="每一家都是同事加的，每一条评价都是同事写的。"
+        action={<Link href="/places/new" className={cn(buttonVariants({ size: 'lg' }))}><Plus data-icon="inline-start" aria-hidden />加一家店</Link>}
+      />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜店名、菜名、口味" className="pl-8" aria-label="搜索店铺" />
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-full sm:w-80">
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜店名、菜名、口味" className="h-11 rounded-full pl-10 shadow-soft" aria-label="搜索店铺" />
+          </div>
+          <Segmented
+            label="场景"
+            value={kind}
+            onChange={setKind}
+            options={[{ value: 'all' as const, label: '全部', icon: LayoutGrid }, ...(Object.keys(KINDS) as Kind[]).map((k) => ({ value: k, label: KINDS[k], icon: KIND_ICON[k] }))]}
+          />
+          <label className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="sr-only">排序</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as keyof typeof SORTS)}
+              className="h-11 rounded-full bg-card px-4 text-sm font-medium text-foreground shadow-soft outline-none focus-visible:ring-4 focus-visible:ring-ring/15"
+            >
+              {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
         </div>
-        <div className="flex gap-1" role="group" aria-label="场景">
-          <Chip pressed={kind === ''} onClick={() => setKind('')}>全部</Chip>
-          {(Object.keys(KINDS) as Kind[]).map((k) => <Chip key={k} pressed={kind === k} onClick={() => setKind(kind === k ? '' : k)}>{KINDS[k]}</Chip>)}
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label="口味标签">
+          {TAGS.map((t) => (
+            <Chip key={t} pressed={tag === t} onClick={() => setTag(tag === t ? '' : t)} className="h-8 shrink-0 px-3 text-[13px]">{t}</Chip>
+          ))}
         </div>
-        <label className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
-          排序
-          <select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)} className="h-8 rounded-md border bg-card px-2 text-sm text-foreground">
-            {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </label>
-      </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="口味标签">
-        {TAGS.map((t) => (
-          <Chip key={t} pressed={tag === t} onClick={() => setTag(tag === t ? '' : t)} className="h-7 px-2.5 text-xs">{t}</Chip>
-        ))}
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
       {data && !data.places.length && (
-        <Notice>没找到符合条件的店。{q && <>要不要<Link href={`/places/new?name=${encodeURIComponent(q)}`} className="underline">把「{q}」加进来</Link>？</>}</Notice>
+        <Notice>没找到符合条件的店。{q && <>要不要<Link href={`/places/new?name=${encodeURIComponent(q)}`} className="font-medium text-foreground underline">把「{q}」加进来</Link>？</>}</Notice>
       )}
-      <div className={cn('grid gap-3 sm:grid-cols-2 lg:grid-cols-3', loading && 'opacity-60')}>
+      <div className={cn('grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4', loading && data && 'opacity-60 transition-opacity')}>
+        {!data && loading && Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="aspect-[3/4] rounded-3xl" />)}
         {data?.places.map((p) => <PlaceCard key={p.id} place={p} />)}
       </div>
     </div>

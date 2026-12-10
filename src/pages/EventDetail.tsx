@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'wouter'
 import { toast } from 'sonner'
-import { ArrowLeft, Crown, Link2, MessageCircle, Sparkles, ThumbsUp } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Crown, Link2, MessageCircle, Search, Sparkles, ThumbsUp, Users, Wallet } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Notice, UserAvatar, VerdictBar } from '@/components/bits'
+import { Cover, Notice, Skeleton, UserAvatar, VerdictBar } from '@/components/bits'
 import { api, useApi } from '@/lib/api'
 import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
 import type { DinnerEvent, Place } from '@/shared/types'
+
+type ActResult = { event: DinnerEvent; source?: string; aiError?: string }
 
 export default function EventDetail({ id }: { id: number }) {
   const { user, config } = useSession()
@@ -16,57 +18,63 @@ export default function EventDetail({ id }: { id: number }) {
   const places = useApi<{ places: Place[] }>('/places?kind=group')
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const e = data?.event
   const candidateIds = useMemo(() => new Set(e?.candidates.map((c) => c.place.id)), [e])
   const matches = (places.data?.places ?? []).filter((p) => !candidateIds.has(p.id) && (!q || p.name.includes(q) || p.cuisine?.includes(q))).slice(0, 6)
 
   if (error) return <Notice tone="error">{error}</Notice>
-  if (!e) return <p className="text-sm text-muted-foreground">加载中…</p>
+  if (!e) return <div className="space-y-4"><Skeleton className="h-40 rounded-[28px]" /><Skeleton className="h-32 rounded-3xl" /></div>
   const open = e.status === 'open'
   const isOwner = e.owner.id === user.id
-  const maxVotes = Math.max(1, ...e.candidates.map((c) => c.voters.length))
+  const totalVotes = e.candidates.reduce((n, c) => n + c.voters.length, 0)
 
-  const act = async (key: string, path: string, body: unknown, ok?: (r: { event: DinnerEvent; source?: string; aiError?: string }) => void) => {
+  const act = async (key: string, path: string, body: unknown, ok?: (r: ActResult) => void) => {
     setBusy(key)
     try {
-      const r = await api<{ event: DinnerEvent; source?: string; aiError?: string }>(path, { body })
+      const r = await api<ActResult>(path, { body })
       setData({ event: r.event })
       ok?.(r)
     } catch (err) { toast.error((err as Error).message) } finally { setBusy(null) }
   }
 
-  const share = async () => {
-    await navigator.clipboard.writeText(location.href).then(() => toast.success('链接已复制，发到群里让大家来投票'), () => toast.error('复制失败，手动复制地址栏吧'))
-  }
+  const share = () =>
+    navigator.clipboard.writeText(location.href).then(
+      () => { setCopied(true); setTimeout(() => setCopied(false), 2000) },
+      () => toast.error('复制失败，手动复制地址栏吧'),
+    )
 
   return (
-    <div className="space-y-6">
-      <Link href="/events" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />饭局</Link>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black">{e.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {[e.date, e.headcount && `${e.headcount} 人`, e.budget && `人均 ¥${e.budget}`, `${e.owner.name} 发起`].filter(Boolean).join('，')}
+    <div className="space-y-8">
+      <Link href="/events" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />饭局</Link>
+
+      <header className="flex flex-wrap items-end justify-between gap-6 rounded-[32px] bg-brand p-6 text-brand-foreground md:p-8">
+        <div className="space-y-3">
+          <span className="inline-block rounded-full bg-black/10 px-3 py-1 text-xs font-semibold">{open ? '投票中' : '已拍板'}</span>
+          <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">{e.title}</h1>
+          <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            {e.date && <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4" aria-hidden />{e.date}</span>}
+            {e.headcount && <span className="inline-flex items-center gap-1.5"><Users className="size-4" aria-hidden />{e.headcount} 人</span>}
+            {e.budget && <span className="inline-flex items-center gap-1.5"><Wallet className="size-4" aria-hidden />人均 ¥{e.budget}</span>}
+            <span className="inline-flex items-center gap-1.5"><UserAvatar user={e.owner} size={20} />{e.owner.name} 发起</span>
           </p>
-          {e.notes && <p className="mt-1 text-sm">注意：{e.notes}</p>}
+          {e.notes && <p className="text-sm opacity-80">注意：{e.notes}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={share}><Link2 data-icon="inline-start" aria-hidden />复制投票链接</Button>
-          <Link href={`/ask?event=${e.id}&q=${encodeURIComponent('这个饭局去哪家最合适？')}`} className={cn(buttonVariants({ variant: 'outline' }))}>
+          <Button variant="outline" className="border-black/15 bg-white/60 hover:bg-white" onClick={share} aria-live="polite">
+            <Link2 data-icon="inline-start" aria-hidden />{copied ? '已复制' : '复制投票链接'}
+          </Button>
+          <Link href={`/ask?event=${e.id}&q=${encodeURIComponent('这个饭局去哪家最合适？')}`} className={cn(buttonVariants(), 'bg-[#18181b] text-white hover:bg-[#18181b]/85')}>
             <MessageCircle data-icon="inline-start" aria-hidden />问饭搭子
           </Link>
         </div>
       </header>
 
-      {!open && (
-        <Notice>已拍板：<strong className="text-foreground">{e.candidates.find((c) => c.place.id === e.finalPlaceId)?.place.name ?? '—'}</strong>。到时候见。</Notice>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold">候选（{e.candidates.length}），{e.voterCount} 人投过票</h2>
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-bold tracking-tight">候选 <span className="num text-muted-foreground">{e.candidates.length}</span></h2>
             {open && (
               <Button
                 onClick={() => act('suggest', `/events/${id}/suggest`, {}, (r) => {
@@ -85,26 +93,29 @@ export default function EventDetail({ id }: { id: number }) {
             {e.candidates.map((c) => {
               const voted = c.voters.some((v) => v.id === user.id)
               const final = c.place.id === e.finalPlaceId
+              const pct = totalVotes ? Math.round((c.voters.length / totalVotes) * 100) : 0
               return (
-                <li key={c.place.id} className={cn('relative overflow-hidden rounded-xl border bg-card p-4', final && 'border-success')}>
-                  <span className="absolute inset-y-0 left-0 bg-accent/60 transition-[width] duration-500" style={{ width: `${(c.voters.length / maxVotes) * 100}%` }} aria-hidden />
-                  <div className="relative flex flex-wrap items-start gap-4">
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        {final && <Crown className="size-4 text-success" aria-label="已选定" />}
-                        <Link href={`/places/${c.place.id}`} className="font-semibold underline-offset-4 hover:underline">{c.place.name}</Link>
-                        <span className="num text-sm text-muted-foreground">{c.place.price != null && `¥${c.place.price}`}{c.place.groupMax && `，坐 ${c.place.groupMax} 人`}</span>
-                      </div>
-                      {c.reason && <p className="text-sm">{c.reason}</p>}
-                      <div className="max-w-64"><VerdictBar {...c.place.stats} /></div>
-                      <p className="text-xs text-muted-foreground">{c.addedBy.name} 提名</p>
-                    </div>
-                    <div className="flex flex-col items-end gap-2">
-                      <div className="flex -space-x-1.5">
-                        {c.voters.slice(0, 8).map((v) => <UserAvatar key={v.id} user={v} size={24} className="ring-2 ring-card" />)}
+                <li key={c.place.id} className={cn('flex gap-4 rounded-3xl bg-card p-4 shadow-soft', final && 'ring-2 ring-success')}>
+                  <Link href={`/places/${c.place.id}`} className="shrink-0">
+                    <Cover place={c.place} rounded="rounded-2xl" className="size-24 sm:size-28" />
+                  </Link>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <Link href={`/places/${c.place.id}`} className="inline-flex items-center gap-1.5 text-base font-bold hover:underline">
+                          {final && <Crown className="size-4 text-success" aria-label="已选定" />}{c.place.name}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">
+                          {[c.place.cuisine, c.place.price != null && `¥${c.place.price}/人`, c.place.groupMax && `能坐 ${c.place.groupMax} 人`].filter(Boolean).join('，')}
+                        </p>
                       </div>
                       {open && (
                         <div className="flex gap-1.5">
+                          {isOwner && (
+                            <Button size="sm" variant="ghost" onClick={() => act('close', `/events/${id}/close`, { placeId: c.place.id }, () => toast.success(`定了，就去${c.place.name}`))}>
+                              就定这家
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant={voted ? 'default' : 'outline'}
@@ -112,16 +123,21 @@ export default function EventDetail({ id }: { id: number }) {
                             disabled={busy === `v${c.place.id}`}
                             onClick={() => act(`v${c.place.id}`, `/events/${id}/votes`, { placeId: c.place.id })}
                           >
-                            <ThumbsUp data-icon="inline-start" aria-hidden />
-                            {voted ? '已投' : '投它'} <span className="num">{c.voters.length}</span>
+                            <ThumbsUp data-icon="inline-start" aria-hidden />{voted ? '已投' : '投它'}
                           </Button>
-                          {isOwner && (
-                            <Button size="sm" variant="ghost" onClick={() => act('close', `/events/${id}/close`, { placeId: c.place.id }, () => toast.success(`定了，就去${c.place.name}`))}>
-                              就定这家
-                            </Button>
-                          )}
                         </div>
                       )}
+                    </div>
+                    {c.reason && <p className="text-sm">{c.reason}</p>}
+                    <div className="max-w-56"><VerdictBar {...c.place.stats} compact /></div>
+                    <div className="mt-auto flex items-center gap-3">
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+                        <div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${pct}%` }} />
+                      </div>
+                      <span className="num w-14 text-right text-xs font-semibold">{c.voters.length} 票</span>
+                      <span className="flex -space-x-1.5">
+                        {c.voters.slice(0, 5).map((v) => <UserAvatar key={v.id} user={v} size={22} className="ring-2 ring-card" />)}
+                      </span>
                     </div>
                   </div>
                 </li>
@@ -131,14 +147,18 @@ export default function EventDetail({ id }: { id: number }) {
         </section>
 
         {open && (
-          <aside className="h-fit space-y-3 rounded-xl border bg-card p-4">
-            <h2 className="text-sm font-semibold">提名一家</h2>
-            <Input value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="搜适合聚餐的店" aria-label="搜索店铺" />
+          <aside className="space-y-3 rounded-[28px] bg-card p-5 shadow-soft lg:sticky lg:top-24">
+            <h2 className="text-base font-bold">提名一家</h2>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="搜适合聚餐的店" aria-label="搜索店铺" className="rounded-full pl-9" />
+            </div>
             <ul className="space-y-1">
               {matches.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-2 rounded-md px-1 py-1 text-sm hover:bg-muted">
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{p.name}</span>
+                <li key={p.id} className="flex items-center gap-3 rounded-2xl p-1.5 hover:bg-muted">
+                  <Cover place={p} rounded="rounded-xl" className="size-11 shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{p.name}</span>
                     <span className="text-xs text-muted-foreground">{p.cuisine}{p.price != null && `，¥${p.price}`}{p.groupMax && `，坐 ${p.groupMax} 人`}</span>
                   </span>
                   <Button size="xs" variant="outline" disabled={busy === `c${p.id}`} onClick={() => act(`c${p.id}`, `/events/${id}/candidates`, { placeId: p.id })}>提名</Button>

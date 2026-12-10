@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
@@ -7,7 +7,7 @@ import { deleteCookie, setCookie } from 'hono/cookie'
 import { streamSSE } from 'hono/streaming'
 import { aiEnabled, aiModel, buildContext, complete, extractJson, placeLine, stream, type ChatMessage } from './ai.ts'
 import { auth, AUTH_MODE, DEV_COOKIE, requireUser, upsertUser, type AuthEnv } from './auth.ts'
-import { all, get, now, run, tx } from './db.ts'
+import { all, get, now, run, tx, UPLOAD_DIR } from './db.ts'
 import { loadPlaces, rank, REVIEW_SELECT, tasteTwins, toReview, toUser } from './domain.ts'
 import { seedIfEmpty } from './seed.ts'
 import type { AppConfig, DinnerEvent, FeedItem, PickResult, User } from '../src/shared/types.ts'
@@ -136,17 +136,33 @@ api.post('/places/:id/visits', (c) => {
   return c.json({ ok: true })
 })
 
+const IMAGE_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }
+
+// 店铺封面：前端直接把图片文件当请求体发过来，不走 multipart
+api.post('/places/:id/cover', async (c) => {
+  const id = Number(c.req.param('id'))
+  if (!get('select id from places where id = ?', id)) return c.json({ error: '没有这家店' }, 404)
+  const ext = IMAGE_EXT[(c.req.header('content-type') ?? '').split(';')[0]]
+  if (!ext) return c.json({ error: '只支持 JPG、PNG、WebP、GIF 图片' }, 400)
+  const buf = Buffer.from(await c.req.arrayBuffer())
+  if (buf.length > 5 * 1024 * 1024) return c.json({ error: '图片不能超过 5MB' }, 400)
+  const name = `p${id}-${now()}.${ext}`
+  writeFileSync(path.join(UPLOAD_DIR, name), buf)
+  run('update places set cover = ? where id = ?', `/uploads/${name}`, id)
+  return c.json({ cover: `/uploads/${name}` })
+})
+
 api.get('/vocab', (c) => c.json({ tags: TAGS, cuisines: all<{ cuisine: string }>('select distinct cuisine from places where cuisine is not null').map((r) => r.cuisine) }))
 
 // ---------- 动态与榜单 ----------
 api.get('/feed', (c) => {
   const limit = Math.min(Number(c.req.query('limit') ?? 30), 100)
-  const rows = all<Parameters<typeof toReview>[0] & { place_name: string; cuisine: string | null; kinds: string }>(`
-    select r.*, u.name, u.dept, p.name place_name, p.cuisine, p.kinds
+  const rows = all<Parameters<typeof toReview>[0] & { place_name: string; cuisine: string | null; kinds: string; cover: string | null }>(`
+    select r.*, u.name, u.dept, p.name place_name, p.cuisine, p.kinds, p.cover
     from reviews r join users u on u.id = r.user_id join places p on p.id = r.place_id
     order by r.created_at desc limit ?`, limit)
   return c.json({
-    feed: rows.map<FeedItem>((r) => ({ ...toReview(r), place: { id: r.place_id, name: r.place_name, cuisine: r.cuisine, kinds: JSON.parse(r.kinds) } })),
+    feed: rows.map<FeedItem>((r) => ({ ...toReview(r), place: { id: r.place_id, name: r.place_name, cuisine: r.cuisine, kinds: JSON.parse(r.kinds), cover: r.cover } })),
   })
 })
 
@@ -359,6 +375,8 @@ api.onError((err, c) => {
 })
 
 app.route('/api', api)
+app.use('/uploads/*', serveStatic({ root: path.relative(process.cwd(), UPLOAD_DIR), rewriteRequestPath: (p) => p.replace(/^\/uploads/, '') }))
+app.use('/seed-covers/*', serveStatic({ root: path.relative(process.cwd(), import.meta.dirname) }))
 
 const dist = path.resolve(import.meta.dirname, '../dist')
 if (existsSync(dist)) {

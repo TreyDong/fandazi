@@ -4,7 +4,7 @@ import { Dices } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Place } from '@/shared/types'
 
-const FILLS = ['var(--paper)', 'var(--accent)']
+const FILLS = ['var(--muted)', 'var(--brand)']
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function Wheel({ places }: { places: Place[] }) {
@@ -43,32 +43,32 @@ export function Wheel({ places }: { places: Place[] }) {
               const flip = mid > 90 && mid < 270
               return (
                 <g key={p.id}>
-                  <path d={arc(i)} fill={FILLS[i % 2]} stroke="var(--foreground)" strokeOpacity=".25" />
+                  <path d={arc(i)} fill={FILLS[i % 2]} stroke="var(--card)" strokeWidth="2" />
                   <text
                     transform={`rotate(${mid}) translate(0 ${-R + 22}) rotate(${flip ? -90 : 90})`}
-                    fontSize="12" fill="var(--foreground)" dominantBaseline="middle" textAnchor={flip ? 'end' : 'start'}
+                    fontSize="12" fontWeight="600" fill={i % 2 ? 'var(--brand-foreground)' : 'var(--foreground)'} dominantBaseline="middle" textAnchor={flip ? 'end' : 'start'}
                   >
                     {p.name.length > 7 ? `${p.name.slice(0, 7)}…` : p.name}
                   </text>
                 </g>
               )
             })}
-            <circle r="18" fill="var(--card)" stroke="var(--foreground)" strokeOpacity=".3" />
+            <circle r="22" fill="var(--card)" />
           </g>
-          <path d="M-9 -158 L9 -158 L0 -134 Z" fill="var(--primary)" />
+          <path d="M-10 -158 L10 -158 L0 -132 Z" fill="var(--foreground)" />
         </svg>
       </div>
       <div className="min-h-14 text-center" aria-live="polite">
         {winner ? (
           <p>
-            命运说：<Link href={`/places/${winner.id}`} className="text-lg font-bold underline underline-offset-4">{winner.name}</Link>
+            命运说<Link href={`/places/${winner.id}`} className="mt-1 block text-2xl font-extrabold hover:underline">{winner.name}</Link>
             <span className="block text-xs text-muted-foreground">{winner.stats.must} 人闭眼冲，{winner.stats.avoid} 人踩雷</span>
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">{spinning ? '转着呢……' : '选择困难就交给它'}</p>
         )}
       </div>
-      <Button onClick={spin} disabled={spinning || n < 2}>
+      <Button size="lg" onClick={spin} disabled={spinning || n < 2}>
         <Dices data-icon="inline-start" aria-hidden />
         {winner ? '不服，再转' : '转一下'}
       </Button>

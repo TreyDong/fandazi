@@ -1,15 +1,17 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    --font-sans: "Geist Variable", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --color-paper: var(--paper);
-    --color-stamp: var(--stamp);
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+    --color-surface: var(--surface);
     --color-success: var(--success);
     --color-warning: var(--warning);
     --color-ring: var(--ring);
@@ -39,88 +41,86 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* 圆角规则：可点控件全药丸，输入框 lg(12px)，卡片 2xl(≈22px)，大图与面板 3xl */
 :root {
-    --background: #e6ece5;
-    --foreground: #1b2420;
+    --background: #f4f4f5;
+    --surface: #ececee;
+    --foreground: #18181b;
     --card: #ffffff;
-    --card-foreground: #1b2420;
+    --card-foreground: #18181b;
     --popover: #ffffff;
-    --popover-foreground: #1b2420;
-    --primary: #c4362c;
+    --popover-foreground: #18181b;
+    --primary: #18181b;
     --primary-foreground: #ffffff;
-    --secondary: #d9e1d8;
-    --secondary-foreground: #1b2420;
-    --muted: #dbe3da;
-    --muted-foreground: #55615a;
-    --accent: #f5e2b0;
-    --accent-foreground: #4d3500;
-    --destructive: #b42318;
-    --border: #c9d3ca;
-    --input: #bfcac0;
-    --ring: #c4362c;
-    --paper: #fffef6;
-    --stamp: #d39417;
-    --success: #2b7a4b;
-    --warning: #9a6200;
-    --radius: 0.5rem;
+    --brand: #ffd23f;
+    --brand-foreground: #18181b;
+    --secondary: #f1f1f3;
+    --secondary-foreground: #18181b;
+    --muted: #f1f1f3;
+    --muted-foreground: #6b6b74;
+    --accent: #fff3c4;
+    --accent-foreground: #5c4300;
+    --destructive: #dc2626;
+    --border: #e4e4e7;
+    --input: #e4e4e7;
+    --ring: #18181b;
+    --success: #15803d;
+    --warning: #b45309;
+    --radius: 0.75rem;
+    --shadow-soft: 0 1px 2px rgb(24 24 27 / 0.04), 0 12px 32px -16px rgb(24 24 27 / 0.18);
+    --shadow-lift: 0 2px 4px rgb(24 24 27 / 0.06), 0 24px 48px -20px rgb(24 24 27 / 0.28);
 }
 
 .dark {
-    --background: #111614;
-    --foreground: #e6ece7;
-    --card: #19201c;
-    --card-foreground: #e6ece7;
-    --popover: #1c2420;
-    --popover-foreground: #e6ece7;
-    --primary: #e25549;
-    --primary-foreground: #ffffff;
-    --secondary: #232c27;
-    --secondary-foreground: #e6ece7;
-    --muted: #222a26;
-    --muted-foreground: #9ba79f;
-    --accent: #3b3118;
-    --accent-foreground: #f3d58a;
-    --destructive: #f07167;
-    --border: #2d3631;
-    --input: #36413b;
-    --ring: #e25549;
-    --paper: #1f2622;
-    --stamp: #e8b54a;
-    --success: #62bd88;
-    --warning: #e2a94b;
+    --background: #09090b;
+    --surface: #18181b;
+    --foreground: #fafafa;
+    --card: #141417;
+    --card-foreground: #fafafa;
+    --popover: #1c1c20;
+    --popover-foreground: #fafafa;
+    --primary: #ffd23f;
+    --primary-foreground: #18181b;
+    --brand: #ffd23f;
+    --brand-foreground: #18181b;
+    --secondary: #1f1f23;
+    --secondary-foreground: #fafafa;
+    --muted: #1f1f23;
+    --muted-foreground: #a1a1aa;
+    --accent: #3a3000;
+    --accent-foreground: #ffe58a;
+    --destructive: #f87171;
+    --border: #27272a;
+    --input: #2e2e33;
+    --ring: #ffd23f;
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --shadow-soft: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
+    --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.05) inset, 0 24px 48px -20px rgb(0 0 0 / 0.8);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
+  }
   body {
     @apply bg-background text-foreground;
-    }
+    letter-spacing: 0;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
   html {
     @apply font-sans;
-    }
-}
-@layer base {
-  body { letter-spacing: 0; line-height: 1.6; -webkit-font-smoothing: antialiased; }
-  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  }
+  .num { font-variant-numeric: tabular-nums; }
 }
 
-/* 小票：锯齿边 + 打印出纸 */
-.receipt {
-  background: var(--paper);
-  --tooth: 8px;
-  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x,
-    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x;
-  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x,
-    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x;
-  padding-block: calc(var(--tooth) + 12px);
-}
-.receipt-rule { border-top: 1.5px dashed color-mix(in oklab, var(--foreground) 30%, transparent); }
-.printing { animation: print 900ms steps(18, end) both; }
-@keyframes print { from { clip-path: inset(0 0 100% 0); transform: translateY(-12px); } to { clip-path: inset(0 0 0 0); transform: none; } }
-.stamp-in { animation: stamp 320ms 820ms cubic-bezier(.2,1.6,.4,1) both; }
-@keyframes stamp { from { opacity: 0; transform: rotate(-14deg) scale(1.8); } to { opacity: 1; transform: rotate(-14deg) scale(1); } }
-@media (prefers-reduced-motion: reduce) {
-  .printing, .stamp-in { animation: none; }
+@utility shadow-soft { box-shadow: var(--shadow-soft); }
+@utility shadow-lift { box-shadow: var(--shadow-lift); }
+
+/* 页面顶部一层很淡的暖光，只在首页用 */
+.glow {
+  background:
+    radial-gradient(60rem 28rem at 85% -10%, color-mix(in oklab, var(--brand) 32%, transparent), transparent 70%),
+    radial-gradient(40rem 24rem at -10% 10%, color-mix(in oklab, var(--brand) 14%, transparent), transparent 70%);
 }

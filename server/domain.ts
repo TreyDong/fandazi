@@ -7,7 +7,7 @@ const DAY = 86_400_000
 type PlaceRow = {
   id: number; name: string; kinds: string; cuisine: string | null; area: string | null
   distance: string | null; price: number | null; platform: string | null; tags: string
-  group_max: number | null; note: string | null; created_at: number
+  group_max: number | null; note: string | null; cover: string | null; created_at: number
 }
 type ReviewRow = {
   id: number; place_id: number; user_id: string; verdict: Verdict; dishes: string
@@ -61,7 +61,7 @@ export function loadPlaces(userId: string | null, ids?: number[]): Place[] {
     return {
       id: p.id, name: p.name, kinds: parseList(p.kinds) as Kind[], cuisine: p.cuisine, area: p.area,
       distance: p.distance, price: p.price, platform: p.platform, tags: parseList(p.tags),
-      groupMax: p.group_max, note: p.note, createdAt: p.created_at, stats,
+      groupMax: p.group_max, note: p.note, cover: p.cover, createdAt: p.created_at, stats,
       // 贝叶斯平滑：评价少的店不会因为一条好评就冲到顶
       trust: (stats.must + stats.ok * 0.6 + 1.2) / (stats.reviews + 2),
       topDishes: [...dishCount].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, count]) => ({ name, count })),

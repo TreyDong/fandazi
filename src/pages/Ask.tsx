@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearch } from 'wouter'
-import { ArrowUp, Eraser, Square } from 'lucide-react'
+import { ArrowUp, Eraser, Square, Utensils } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { Notice } from '@/components/bits'
+import { Cover, Notice } from '@/components/bits'
 import { sse, useApi } from '@/lib/api'
 import { useSession } from '@/lib/session'
 import type { DinnerEvent, Place } from '@/shared/types'
@@ -61,11 +61,11 @@ export default function Ask() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+    <div className="mx-auto flex min-h-[calc(100dvh-10rem)] max-w-3xl flex-col gap-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">问饭搭子</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-3xl font-extrabold tracking-tight md:text-4xl">问饭搭子</h1>
+          <p className="mt-1.5 text-muted-foreground">
             它只按平台上同事的真实评价回答{config.ai.enabled ? `，模型：${config.ai.model}` : '。AI 还没接入，现在只能给出按口碑排序的结果'}。
           </p>
         </div>
@@ -83,24 +83,27 @@ export default function Ask() {
       {!msgs.length && (
         <div className="grid gap-2 sm:grid-cols-2">
           {PROMPTS.map((p) => (
-            <button key={p} type="button" onClick={() => send(p)} className="rounded-xl border bg-card p-3 text-left text-sm outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/40">
+            <button key={p} type="button" onClick={() => send(p)} className="rounded-3xl bg-card p-5 text-left text-[15px] font-medium shadow-soft outline-none transition-all hover:-translate-y-0.5 hover:shadow-lift focus-visible:ring-4 focus-visible:ring-ring/15">
               {p}
             </button>
           ))}
         </div>
       )}
 
-      <ol className="space-y-4" aria-live="polite">
+      <ol className="flex-1 space-y-5" aria-live="polite">
         {msgs.map((m, i) => (
-          <li key={i} className={m.role === 'user' ? 'flex justify-end' : ''}>
+          <li key={i} className={m.role === 'user' ? 'flex justify-end' : 'flex items-start gap-3'}>
             {m.role === 'user' ? (
-              <p className="max-w-[80%] whitespace-pre-wrap rounded-xl bg-foreground px-3 py-2 text-sm text-background">{m.content}</p>
+              <p className="max-w-[80%] whitespace-pre-wrap rounded-3xl rounded-br-lg bg-foreground px-4 py-2.5 text-[15px] text-background">{m.content}</p>
             ) : (
-              <div className="receipt max-w-[92%] px-4 text-sm leading-relaxed">
+              <>
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-brand-foreground"><Utensils className="size-4" aria-hidden /></span>
+              <div className="min-w-0 max-w-[88%] rounded-3xl rounded-tl-lg bg-card px-5 py-3.5 text-[15px] leading-relaxed shadow-soft">
                 {m.content ? <RichText text={m.content} byId={byId} /> : m.state === 'streaming' && <p className="text-muted-foreground">正在翻同事的评价……</p>}
                 {m.state === 'stopped' && <p className="mt-2 text-xs text-muted-foreground">已停止，上面是停止前的回答。</p>}
                 {m.state === 'error' && <Notice tone="error" className="mt-2">回答中断：{m.error}。可以再发一次。</Notice>}
               </div>
+              </>
             )}
           </li>
         ))}
@@ -109,7 +112,7 @@ export default function Ask() {
 
       <form
         onSubmit={(e) => { e.preventDefault(); void send() }}
-        className="sticky bottom-4 flex items-end gap-2 rounded-xl border bg-card p-2 shadow-lg shadow-black/5"
+        className="sticky bottom-24 flex items-end gap-2 rounded-[28px] bg-card p-2 pl-4 shadow-lift md:bottom-6"
       >
         <Textarea
           value={draft}
@@ -117,15 +120,15 @@ export default function Ask() {
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }}
           placeholder="说说你现在想吃什么、几个人、预算多少"
           rows={1}
-          className="max-h-40 min-h-9 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
+          className="max-h-40 min-h-10 resize-none border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
           aria-label="输入问题"
         />
         {running ? (
-          <Button type="button" size="icon" variant="outline" onClick={() => abort.current?.abort()} aria-label="停止回答" className="rounded-full">
+          <Button type="button" size="icon-lg" variant="outline" onClick={() => abort.current?.abort()} aria-label="停止回答">
             <Square aria-hidden />
           </Button>
         ) : (
-          <Button type="submit" size="icon" disabled={!draft.trim()} aria-label="发送" className="rounded-full">
+          <Button type="submit" size="icon-lg" disabled={!draft.trim()} aria-label="发送">
             <ArrowUp aria-hidden />
           </Button>
         )}
@@ -141,8 +144,9 @@ function inline(text: string, byId: Map<number, Place>): ReactNode[] {
     if (ref) {
       const p = byId.get(Number(ref[1]))
       return p ? (
-        <Link key={i} href={`/places/${p.id}`} className="mx-0.5 inline-flex items-baseline gap-1 rounded-md border border-stamp/60 bg-accent px-1.5 font-semibold text-accent-foreground no-underline hover:border-stamp">
-          {p.name}{p.price != null && <span className="num text-xs font-normal">¥{p.price}</span>}
+        <Link key={i} href={`/places/${p.id}`} className="mx-0.5 inline-flex translate-y-1 items-center gap-1.5 rounded-full bg-accent py-0.5 pl-0.5 pr-2.5 align-baseline text-sm font-semibold text-accent-foreground hover:bg-brand hover:text-brand-foreground">
+          <Cover place={p} rounded="rounded-full" className="size-5" />
+          {p.name}{p.price != null && <span className="num text-xs font-normal opacity-80">¥{p.price}</span>}
         </Link>
       ) : <span key={i}>店铺#{ref[1]}</span>
     }
